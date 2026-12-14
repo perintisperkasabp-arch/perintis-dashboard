@@ -17,6 +17,6 @@ module.exports = async (req, res) => {
   const given = String(body.password || '');
   const ok = pass && given.length === pass.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(pass));
   if (!ok) { await new Promise((r) => setTimeout(r, 600)); return res.status(401).json({ error: 'Password salah' }); }
-  res.setHeader('Set-Cookie', `${COOKIE}=${token()}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}`);
+  res.setHeader('Set-Cookie', `${COOKIE}=${token()}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${60 * 60 * 24 * 30}`);
   res.status(200).json({ ok: true });
 };
