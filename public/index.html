@@ -151,7 +151,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
     if (d.status !== 'ok' || !window.ppLastAnswer) return { status: 'loading' };
     const yr = d.data.length ? d.data[0].tahun : null;
     const f = (window.ppLastAnswer.files || []).filter((x) => {
-      const mm = /^(\d{2})\s+UNIT ENTRY\b.*\b(20\d{2})\s*$/i.exec((x.title || '').trim());
+      const mm = /^(\d{2})\s*UNIT\s*ENTRY.*?(20\d{2})\s*$/i.exec((x.title || '').trim());
       return mm && Number(mm[1]) === m && Number(mm[2]) === yr;
     }).sort((a, b) => String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')))[0];
     if (!f) return { status: 'missing' };
@@ -231,6 +231,25 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
   overflow: hidden;
 }
 .pp b { font-weight: 700; }
+/* pp-glass: latar agak transparan */
+.pp {
+  --pp-panel: rgba(22, 27, 34, .50);
+  --pp-panel2: rgba(28, 34, 43, .48);
+  --pp-line: rgba(120, 136, 156, .22);
+  background:
+    radial-gradient(60% 45% at 8% 0%, rgba(255,176,32,.26), transparent 70%),
+    radial-gradient(50% 40% at 100% 18%, rgba(34,211,238,.20), transparent 70%),
+    radial-gradient(55% 45% at 0% 70%, rgba(163,230,53,.14), transparent 70%),
+    radial-gradient(50% 45% at 100% 95%, rgba(244,114,182,.18), transparent 70%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 22px),
+    #090c10;
+  background-attachment: fixed;
+}
+.pp .pp-band { background: repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 6px, transparent 6px 14px), linear-gradient(180deg, rgba(21,26,33,.75), rgba(12,15,19,.35)); }
+.pp-card, .pp-box, .pp-ycard, .pp-ytd, .pp-acard, .pp-chip, .pp-tab, .pp-col, .pp-step {
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+}
 .pp-band {
   background:
     repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 6px, transparent 6px 14px),
@@ -902,7 +921,7 @@ dash.loader('ue_all', {
     const NAMA = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const byYear = {};
     all.forEach((f) => {
-      const m = /^(\d{2})\s+UNIT ENTRY\b.*\b(20\d{2})\s*$/i.exec((f.title || '').trim());
+      const m = /^(\d{2})\s*UNIT\s*ENTRY.*?(20\d{2})\s*$/i.exec((f.title || '').trim());
       if (!m || !/spreadsheet/.test(f.mimeType || '')) return;
       const no = Number(m[1]), yr = Number(m[2]);
       if (no < 1 || no > 12) return;
