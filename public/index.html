@@ -267,7 +267,6 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
 .pp-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .pp-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pp-ue); }
 .pp-pick select { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; color: #111; background: var(--pp-ue); border: 0; border-radius: 6px; padding: 7px 30px 7px 10px; cursor: pointer; appearance: none; background-image: linear-gradient(45deg, transparent 50%, #111 50%), linear-gradient(135deg, #111 50%, transparent 50%); background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; min-width: 11rem; }
-.pp-pick select.pp-year { min-width: 6.5rem; }
 .pp-pick select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pp-pick select option { background: #161b22; color: #eef2f6; }
 .pp-refresh { display: inline-flex; align-items: center; gap: 8px; }
@@ -463,7 +462,6 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
     <h1 class="pp-title">Dashboard KPI <span data-draw="cell" data-fmt="text" data-source="ue_all" data-field="text" data-where="grp=info&amp;key=bulan&amp;period=-">—</span> <span data-draw="cell" data-fmt="year" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=tahun&amp;period=-">—</span></h1>
     <p class="pp-take"><b data-draw="calc" data-fmt="int" data-source="ringkas" data-field="di_atas" data-where="">—</b> dari <b data-draw="calc" data-fmt="int" data-source="ringkas" data-field="total" data-where="">—</b> KPI utama sudah mencapai target bulan ini. Kartu merah dan kolom <b>Tingkatkan</b> di bagian PDCA adalah prioritas sisa hari kerja.</p>
     <div class="pp-meta">
-      <label class="pp-pick" for="pilih-tahun">Tahun <select id="pilih-tahun" class="pp-year" data-draw="tahunpick" data-source="ue_all"></select></label>
       <label class="pp-pick" for="pilih-bulan">Bulan <select id="pilih-bulan" data-draw="bulanpick" data-source="ue_all"></select></label>
       <span class="pp-chip">Hari ini <b data-draw="cell" data-fmt="text" data-source="ue_all" data-field="text" data-where="grp=info&amp;key=hari_ini&amp;period=-">—</b></span>
       <span class="pp-chip">HK berjalan <b data-draw="cell" data-fmt="dec" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=hk_jalan&amp;period=-">—</b> / <b data-draw="cell" data-fmt="dec" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=hk&amp;period=-">—</b> hari</span>
@@ -1462,23 +1460,12 @@ dash.calc('analisa_bulan', {
   dash.draw('bulanpick', (sel) => {
     const rows = K.rowsOf('ue_all');
     const full = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const cy = K.year();
+    const ks = K.dataKeys().slice().reverse();
     const def = K.defaultKey();
-    const ks = K.dataKeys().filter((k) => Math.floor(k / 100) === cy).reverse();
-    sel.replaceChildren(...ks.map((k) => new Option(full[(k % 100) - 1] + (k === def ? ' (sekarang)' : ''), String(k % 100))));
-    const cur = K.month();
-    if (cur != null) sel.value = String(cur);
-    sel.onchange = () => { const m = Number(sel.value), y = K.year(); dash.setParams(y * 100 + m === K.defaultKey() ? { tahun: null, bulan: null } : { tahun: y, bulan: m }); };
-  });
-
-  // Year picker
-  dash.draw('tahunpick', (sel) => {
-    const ys = [...new Set(K.dataKeys().map((k) => Math.floor(k / 100)))].sort((a, b) => b - a);
-    const def = K.defaultKey(), dy = def ? Math.floor(def / 100) : null;
-    sel.replaceChildren(...ys.map((y) => new Option(String(y), String(y))));
-    const cy = K.year();
-    if (cy != null) sel.value = String(cy);
-    sel.onchange = () => { const y = Number(sel.value); dash.setParams(y === dy ? { tahun: null, bulan: null } : { tahun: y, bulan: null }); };
+    sel.replaceChildren(...ks.map((k) => new Option(full[(k % 100) - 1] + ' ' + Math.floor(k / 100) + (k === def ? ' (sekarang)' : ''), String(k))));
+    const cur = K.month(), cy = K.year();
+    if (cur != null && cy != null) sel.value = String(cy * 100 + cur);
+    sel.onchange = () => { const v = Number(sel.value); dash.setParams(v === K.defaultKey() ? { tahun: null, bulan: null } : { tahun: Math.floor(v / 100), bulan: v % 100 }); };
   });
 
   // Card status colors
