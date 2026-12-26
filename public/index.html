@@ -149,7 +149,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
   window.ppDetail = (m) => {
     const d = datasets.ue_all;
     if (d.status !== 'ok' || !window.ppLastAnswer) return { status: 'loading' };
-    const yr = d.data.length ? d.data[0].tahun : null;
+    const yr = window.ppKit && window.ppKit.year ? window.ppKit.year() : (d.data.length ? d.data[d.data.length - 1].tahun : null);
     const f = (window.ppLastAnswer.files || []).filter((x) => {
       const mm = /^(\d{2})\s*UNIT\s*ENTRY.*?(20\d{2})\s*$/i.exec((x.title || '').trim());
       return mm && Number(mm[1]) === m && Number(mm[2]) === yr;
@@ -267,6 +267,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
 .pp-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .pp-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pp-ue); }
 .pp-pick select { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; color: #111; background: var(--pp-ue); border: 0; border-radius: 6px; padding: 7px 30px 7px 10px; cursor: pointer; appearance: none; background-image: linear-gradient(45deg, transparent 50%, #111 50%), linear-gradient(135deg, #111 50%, transparent 50%); background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; min-width: 11rem; }
+.pp-pick select.pp-year { min-width: 6.5rem; }
 .pp-pick select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pp-pick select option { background: #161b22; color: #eef2f6; }
 .pp-refresh { display: inline-flex; align-items: center; gap: 8px; }
@@ -462,6 +463,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
     <h1 class="pp-title">Dashboard KPI <span data-draw="cell" data-fmt="text" data-source="ue_all" data-field="text" data-where="grp=info&amp;key=bulan&amp;period=-">—</span> <span data-draw="cell" data-fmt="year" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=tahun&amp;period=-">—</span></h1>
     <p class="pp-take"><b data-draw="calc" data-fmt="int" data-source="ringkas" data-field="di_atas" data-where="">—</b> dari <b data-draw="calc" data-fmt="int" data-source="ringkas" data-field="total" data-where="">—</b> KPI utama sudah mencapai target bulan ini. Kartu merah dan kolom <b>Tingkatkan</b> di bagian PDCA adalah prioritas sisa hari kerja.</p>
     <div class="pp-meta">
+      <label class="pp-pick" for="pilih-tahun">Tahun <select id="pilih-tahun" class="pp-year" data-draw="tahunpick" data-source="ue_all"></select></label>
       <label class="pp-pick" for="pilih-bulan">Bulan <select id="pilih-bulan" data-draw="bulanpick" data-source="ue_all"></select></label>
       <span class="pp-chip">Hari ini <b data-draw="cell" data-fmt="text" data-source="ue_all" data-field="text" data-where="grp=info&amp;key=hari_ini&amp;period=-">—</b></span>
       <span class="pp-chip">HK berjalan <b data-draw="cell" data-fmt="dec" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=hk_jalan&amp;period=-">—</b> / <b data-draw="cell" data-fmt="dec" data-source="ue_all" data-field="value" data-where="grp=info&amp;key=hk&amp;period=-">—</b> hari</span>
@@ -716,7 +718,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
 
       <div class="pp-panel" data-panel="tahunan" id="tahunan" hidden style="margin-top:14px">
         <div style="display:grid;gap:14px">
-          <p class="pp-sub" style="margin:0">Dibaca dari semua file <b>"NN UNIT ENTRY … 2026"</b> di Drive (sheet Dashboard tiap file). File November dan Desember otomatis ikut begitu dibuat. Oktober masih berjalan.</p>
+          <p class="pp-sub" style="margin:0">Dibaca dari file <b>"NN UNIT ENTRY … TAHUN"</b> di Drive untuk tahun dari bulan yang dipilih (sheet Dashboard tiap file). File bulan baru otomatis ikut begitu dibuat.</p>
           <div class="pp-cards">
             <article class="pp-card" data-k="ue" data-y="1"><div class="pp-card-head"><div><p class="pp-card-name">Unit Entry</p><p class="pp-card-def">YTD s/d bulan terpilih</p></div></div>
               <div class="pp-big"><span data-draw="calc" data-fmt="int" data-source="ytd" data-field="actual" data-where="kpi=ue">—</span> <small>unit</small></div>
@@ -819,7 +821,7 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
       </div>
     </section>
 
-    <p class="pp-foot">Sumber: sheet <b>Dashboard</b> di setiap file Google Drive <b>"NN UNIT ENTRY … TAHUN"</b>, dibaca langsung lewat service account setiap dashboard dibuka. Bulan terbaru dipilih otomatis; pilih bulan lain lewat menu Bulan. Tab Tahunan membaca semua file "NN UNIT ENTRY … 2026". Rata-rata per HK = aktual ÷ HK berjalan. Proyeksi = aktual + rata-rata per HK × sisa HK.</p>
+    <p class="pp-foot">Sumber: sheet <b>Dashboard</b> di setiap file Google Drive <b>"NN UNIT ENTRY … TAHUN"</b>, dibaca langsung lewat service account setiap dashboard dibuka. Bulan terbaru dipilih otomatis; pilih bulan lain lewat menu Bulan. Tahun mengikuti bulan yang dipilih; data 3 tahun terakhir dibaca otomatis (file Januari tahun baru langsung ikut). Rata-rata per HK = aktual ÷ HK berjalan. Proyeksi = aktual + rata-rata per HK × sisa HK.</p>
   </div>
 </div>
 
@@ -856,10 +858,36 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
   const status = (p) => (p == null ? null : p >= 1 ? 'ok' : p >= 0.9 ? 'warn' : 'bad');
   const where = (el) => {
     const out = {};
-    (el.getAttribute('data-where') || '').split('&').forEach((kv) => { const i = kv.indexOf('='); if (i > 0 && kv.slice(0, i) !== 'bulan_no') out[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+    (el.getAttribute('data-where') || '').split('&').forEach((kv) => { const i = kv.indexOf('='); if (i > 0 && kv.slice(0, i) !== 'bulan_no' && kv.slice(0, i) !== 'tahun') out[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
     return out;
   };
-  const rowsOf = (id) => { const d = dash.data(id); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
+  const rawRows = (id) => { const d = dash.data(id); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; };
+  const KPIS0 = ['ue', 'rev', 'cpus', 'psdn'];
+  // Semua bulan (lintas tahun) yang punya data aktual, sebagai kunci tahun*100+bulan
+  const dataKeys = () => {
+    const rows = rawRows('ue_all');
+    if (!rows) return [];
+    return [...new Set(rows.filter((x) => KPIS0.includes(x.grp) && x.key === 'actual' && x.period === 'MTD' && x.value != null && x.tahun != null).map((x) => x.tahun * 100 + x.bulan_no))].sort((a, b) => a - b);
+  };
+  // Bawaan: bulan kalender sekarang bila ada datanya, jika tidak bulan terakhir sebelum hari ini, jika tidak bulan terakhir
+  const defaultKey = () => {
+    const ks = dataKeys();
+    if (!ks.length) return null;
+    const now = new Date(), nk = now.getFullYear() * 100 + now.getMonth() + 1;
+    if (ks.includes(nk)) return nk;
+    const past = ks.filter((k) => k <= nk);
+    return past.length ? past[past.length - 1] : ks[ks.length - 1];
+  };
+  const year = () => {
+    const rows = rawRows('ue_all');
+    const p = Number(dash.params().tahun);
+    if (rows && p && rows.some((x) => x.tahun === p)) return p;
+    const dk = defaultKey();
+    if (dk) return Math.floor(dk / 100);
+    const ys = rows ? rows.map((x) => x.tahun).filter((y) => y != null) : [];
+    return ys.length ? Math.max(...ys) : null;
+  };
+  const rowsOf = (id) => { const rows = rawRows(id); if (!rows) return null; const y = year(); return y == null ? rows : rows.filter((x) => x.tahun == null || x.tahun === y); };
   const get = (rows, grp, key, period) => { const r = rows && rows.find((x) => x.grp === grp && x.key === key && x.period === period); return r ? r.value : null; };
   const tipFor = (host) => {
     let t = host.querySelector(':scope > .pp-tip');
@@ -891,6 +919,8 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
     const rows = rowsOf('ue_all');
     const p = Number(dash.params().bulan);
     if (rows && p && rows.some((x) => x.bulan_no === p && x.key === 'actual')) return p;
+    const dk = defaultKey();
+    if (dk && Math.floor(dk / 100) === year()) return dk % 100;
     return latest();
   };
   const mrows = () => { const rows = rowsOf('ue_all'); const m = month(); return rows && m != null ? rows.filter((x) => x.bulan_no === m) : null; };
@@ -899,15 +929,16 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
     if (!el.hasAttribute('data-w0')) el.setAttribute('data-w0', el.getAttribute('data-where') || '');
     const base = el.getAttribute('data-w0');
     const m = month();
-    el.setAttribute('data-where', m == null ? base : 'bulan_no=' + m + (base ? '&' + base : ''));
+    const y = year();
+    el.setAttribute('data-where', m == null ? base : (y != null ? 'tahun=' + y + '&' : '') + 'bulan_no=' + m + (base ? '&' + base : ''));
   };
-  window.ppKit = { C, fmt, rpc, axisC, status, where, rowsOf, get, tipFor, idInt, idDec, month, mrows, mcalc, stamp, latest };
+  window.ppKit = { C, fmt, rpc, axisC, status, where, rowsOf, rawRows, get, tipFor, idInt, idDec, month, mrows, mcalc, stamp, latest, year, dataKeys, defaultKey };
 })();
 </script>
 
 <script>
 dash.loader('ue_all', {
-  description: 'Mencari file "NN UNIT ENTRY … TAHUN" di Google Drive, memilih tahun terbaru, lalu membaca sheet Dashboard (sheet pertama) setiap bulan menjadi baris: bulan, grup, kunci, periode, nilai, teks asli. Jika sel % pencapaian kosong di sheet, % dihitung dari aktual ÷ target (teks: dihitung).',
+  description: 'Mencari file "NN UNIT ENTRY … TAHUN" di Google Drive, membaca sheet Dashboard (sheet pertama) setiap bulan untuk 3 tahun terakhir menjadi baris: bulan, grup, kunci, periode, nilai, teks asli. Jika sel % pencapaian kosong di sheet, % dihitung dari aktual ÷ target (teks: dihitung).',
   fn: async ({ answer, call, args }) => {
     const asObj = (a) => { if (typeof a === 'string') { try { return JSON.parse(a); } catch (e) { return a; } } return a; };
     let found = asObj(answer);
@@ -929,8 +960,8 @@ dash.loader('ue_all', {
     });
     const years = Object.keys(byYear).map(Number);
     if (!years.length) throw new Error('Tidak ada file "NN UNIT ENTRY … TAHUN" yang ditemukan di Google Drive.');
-    const tahun = Math.max(...years);
-    const files = byYear[tahun];
+    const jobs = [];
+    years.sort((a, b) => a - b).slice(-3).forEach((y) => Object.keys(byYear[y]).map(Number).sort((a, b) => a - b).forEach((no) => jobs.push([y, no, byYear[y][no]])));
 
     const parseSheet = (b64) => {
     const bin = atob(b64);
@@ -1087,13 +1118,18 @@ dash.loader('ue_all', {
     };
 
     const rows = [];
-    for (const no of Object.keys(files).map(Number).sort((a, b) => a - b)) {
-      const f = files[no];
+    for (const [tahun, no, f] of jobs) {
       let got = null, note = '', parsed = [];
       try {
         got = asObj(await call('download_file_content', { fileId: f.id }));
         if (!got || typeof got !== 'object' || !got.content) note = 'File tidak bisa dibaca';
-        else { parsed = parseSheet(got.content); if (!parsed.some((d) => d.key === 'actual')) note = 'Sheet Dashboard kosong atau formatnya lain'; }
+        else {
+          parsed = parseSheet(got.content);
+          if (!parsed.some((d) => d.key === 'actual')) note = 'Sheet Dashboard kosong atau formatnya lain';
+          // File bulan baru yang masih salinan bulan lalu (tahun di sheet Dashboard beda dengan nama file): jangan dipakai dulu
+          const ty = parsed.find((d) => d.grp === 'info' && d.key === 'tahun'), tb = parsed.find((d) => d.grp === 'info' && d.key === 'bulan');
+          if (ty && ty.value && ty.value !== tahun) { note = 'Sheet Dashboard masih berisi ' + ((tb && tb.text) || '') + ' ' + ty.value + ', belum diisi untuk bulan ini'; parsed = []; }
+        }
       } catch (e) { note = 'Gagal membaca: ' + (e && e.message ? e.message : String(e)).slice(0, 120); }
       parsed.forEach((d) => rows.push({ bulan_no: no, bulan: NAMA[no - 1], tahun, ...d }));
       rows.push({ bulan_no: no, bulan: NAMA[no - 1], tahun, grp: 'file', key: 'nama', period: '-', value: null, text: (f.title || '').trim() + (note ? ' · ' + note : '') });
@@ -1102,11 +1138,17 @@ dash.loader('ue_all', {
   },
 });
 
+// Setiap perhitungan dijalankan per tahun, hasilnya diberi kolom tahun
+const ppPerYear = (fn) => (...ins) => {
+  const yrs = [...new Set((ins[0] || []).map((r) => r.tahun).filter((y) => y != null))].sort((a, b) => a - b);
+  if (yrs.length <= 1) return fn(...ins).map((r) => (r.tahun == null && yrs.length ? { ...r, tahun: yrs[0] } : r));
+  return yrs.flatMap((y) => fn(...ins.map((a) => (a || []).filter((r) => r.tahun === y))).map((r) => ({ ...r, tahun: y })));
+};
 dash.calc('kpi', {
   title: 'Laju harian & proyeksi',
   description: 'Per bulan dan KPI: rata-rata per hari kerja berjalan, target per hari kerja, dan proyeksi akhir bulan dari sheet Dashboard.',
   inputs: ['ue_all'],
-  fn: (ue_all) => {
+  fn: ppPerYear((ue_all) => {
     const out = [];
     [...new Set(ue_all.map((r) => r.bulan_no))].forEach((b) => {
       const g = (grp, key, period) => { const r = ue_all.find((x) => x.bulan_no === b && x.grp === grp && x.key === key && x.period === period); return r ? r.value : null; };
@@ -1119,25 +1161,25 @@ dash.calc('kpi', {
       });
     });
     return out;
-  },
+  }),
 });
 
 dash.calc('ringkas', {
   title: 'KPI yang sudah tercapai',
   description: 'Per bulan: jumlah KPI utama yang pencapaiannya 100% atau lebih.',
   inputs: ['ue_all'],
-  fn: (ue_all) => [...new Set(ue_all.map((r) => r.bulan_no))].map((b) => {
+  fn: ppPerYear((ue_all) => [...new Set(ue_all.map((r) => r.bulan_no))].map((b) => {
     const ks = ['ue', 'rev', 'cpus', 'psdn'];
     const pct = (k) => { const r = ue_all.find((x) => x.bulan_no === b && x.grp === k && x.key === 'pct' && x.period === 'MTD'); return r ? r.value : null; };
     return { bulan_no: b, di_atas: ks.filter((k) => pct(k) != null && pct(k) >= 1).length, total: ks.length };
-  }),
+  })),
 });
 
 dash.calc('tahun', {
   title: 'Kinerja bulanan',
   description: 'Target, aktual dan % per bulan untuk tiap KPI, dari baris "Full Month" sheet Dashboard setiap bulan.',
   inputs: ['ue_all'],
-  fn: (ue_all) => {
+  fn: ppPerYear((ue_all) => {
     const out = [];
     [...new Set(ue_all.map((r) => r.bulan_no))].sort((a, b) => a - b).forEach((b) => {
       const g = (k, key) => { const r = ue_all.find((x) => x.bulan_no === b && x.grp === k && x.key === key && x.period === 'MTD'); return r ? r.value : null; };
@@ -1145,14 +1187,14 @@ dash.calc('tahun', {
       ['ue', 'rev', 'cpus', 'psdn'].forEach((k) => out.push({ bulan_no: b, bulan: nm, kpi: k, target: g(k, 'target'), actual: g(k, 'actual'), pct: g(k, 'pct') }));
     });
     return out;
-  },
+  }),
 });
 
 dash.calc('pdca', {
   title: 'Daftar PDCA',
   description: 'Per bulan: mengelompokkan tiap KPI dan status unit ke Pertahankan atau Tingkatkan, dengan alasan dari angka mingguan dan bulanan.',
   inputs: ['ue_all', 'kpi'],
-  fn: (ue_all, kpi_all) => {
+  fn: ppPerYear((ue_all, kpi_all) => {
     const result = [];
     [...new Set(ue_all.map((r) => r.bulan_no))].forEach((bulan_no) => {
     const sheet = ue_all.filter((x) => x.bulan_no === bulan_no);
@@ -1203,14 +1245,14 @@ dash.calc('pdca', {
     out.sort((x, y) => (x.status === y.status ? y.urut - x.urut : x.status < y.status ? -1 : 1)).forEach((r) => result.push({ bulan_no, ...r }));
     });
     return result;
-  },
+  }),
 });
 
 dash.calc('ytd', {
   title: 'YTD (Januari s/d bulan)',
   description: 'Untuk setiap bulan: jumlah target dan aktual dari Januari sampai bulan itu (bulan tanpa data dilewati), % gabungan, selisih, dan berapa bulan mencapai target.',
   inputs: ['tahun'],
-  fn: (tahun) => {
+  fn: ppPerYear((tahun) => {
     const out = [];
     [...new Set(tahun.map((r) => r.bulan_no))].sort((a, b) => a - b).forEach((b) => {
       ['ue', 'rev', 'cpus', 'psdn'].forEach((k) => {
@@ -1220,14 +1262,14 @@ dash.calc('ytd', {
       });
     });
     return out;
-  },
+  }),
 });
 
 dash.calc('pdca_tahun', {
   title: 'PDCA tahunan',
   description: 'Per KPI: bulan terbaik, bulan terlemah, bulan di bawah target, dan arah 3 bulan terakhir.',
   inputs: ['tahun', 'ytd'],
-  fn: (tahun, ytd) => {
+  fn: ppPerYear((tahun, ytd) => {
     const NAMA = { ue: 'Unit Entry', rev: 'Revenue total', cpus: 'CPUS', psdn: 'PSDN' };
     const pc = (v) => Math.round(v * 100) + '%';
     const out = [];
@@ -1252,7 +1294,7 @@ dash.calc('pdca_tahun', {
       out.push({ item: k, nama: NAMA[k], status: keep ? 'pertahankan' : 'tingkatkan', angka: pc(y.pct), urut: y.pct, catatan: note });
     });
     return out.sort((a, b) => b.urut - a.urut);
-  },
+  }),
 });
 
 
@@ -1260,7 +1302,7 @@ dash.calc('analisa_ytd', {
   title: 'Analisa YTD',
   description: 'Per bulan terpilih dan KPI: status YTD, bulan penyumbang surplus dan kekurangan terbesar, arah 3 bulan terakhir, dan kebutuhan per bulan sampai Desember (dari rata-rata target bulanan).',
   inputs: ['tahun', 'ytd'],
-  fn: (tahun, ytd) => {
+  fn: ppPerYear((tahun, ytd) => {
     const NAMA = { ue: 'Unit Entry', rev: 'Revenue total', cpus: 'CPUS', psdn: 'PSDN' };
     const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const RP = { rev: true, psdn: true };
@@ -1313,7 +1355,7 @@ dash.calc('analisa_ytd', {
       }
     });
     return out;
-  },
+  }),
 });
 
 
@@ -1321,7 +1363,7 @@ dash.calc('analisa_bulan', {
   title: 'Analisa bulan berjalan',
   description: 'Per bulan dan KPI: status, selisih terhadap target, minggu terkuat dan terlemah, laju per hari kerja, kebutuhan per hari untuk sisa HK, dan perbandingan dengan bulan sebelumnya.',
   inputs: ['ue_all', 'kpi'],
-  fn: (ue_all, kpi_all) => {
+  fn: ppPerYear((ue_all, kpi_all) => {
     const NAMA = { ue: 'Unit Entry', rev: 'Revenue total', cpus: 'CPUS', psdn: 'PSDN' };
     const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const RP = { rev: true, psdn: true };
@@ -1396,7 +1438,7 @@ dash.calc('analisa_bulan', {
       out.push({ bulan_no: b, kpi: 'semua', nama: 'Ringkasan', status: fix.length ? 'warn' : 'ok', label: '', pct: null, p1: s, p2: '', p3: '', p4: '' });
     });
     return out;
-  },
+  }),
 });
 
 </script>
@@ -1420,13 +1462,23 @@ dash.calc('analisa_bulan', {
   dash.draw('bulanpick', (sel) => {
     const rows = K.rowsOf('ue_all');
     const full = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const ms = rows ? [...new Set(rows.filter((x) => ['ue', 'rev', 'cpus', 'psdn'].includes(x.grp) && x.key === 'actual' && x.period === 'MTD' && x.value != null).map((x) => x.bulan_no))].sort((a, b) => b - a) : [];
-    const yr = rows && rows.length ? rows[0].tahun : '';
-    const last = K.latest();
-    sel.replaceChildren(...ms.map((m) => new Option(full[m - 1] + ' ' + yr + (m === last ? ' (terbaru)' : ''), String(m))));
+    const cy = K.year();
+    const def = K.defaultKey();
+    const ks = K.dataKeys().filter((k) => Math.floor(k / 100) === cy).reverse();
+    sel.replaceChildren(...ks.map((k) => new Option(full[(k % 100) - 1] + (k === def ? ' (sekarang)' : ''), String(k % 100))));
     const cur = K.month();
     if (cur != null) sel.value = String(cur);
-    sel.onchange = () => { const v = Number(sel.value); dash.setParams({ bulan: v === K.latest() ? null : v }); };
+    sel.onchange = () => { const m = Number(sel.value), y = K.year(); dash.setParams(y * 100 + m === K.defaultKey() ? { tahun: null, bulan: null } : { tahun: y, bulan: m }); };
+  });
+
+  // Year picker
+  dash.draw('tahunpick', (sel) => {
+    const ys = [...new Set(K.dataKeys().map((k) => Math.floor(k / 100)))].sort((a, b) => b - a);
+    const def = K.defaultKey(), dy = def ? Math.floor(def / 100) : null;
+    sel.replaceChildren(...ys.map((y) => new Option(String(y), String(y))));
+    const cy = K.year();
+    if (cy != null) sel.value = String(cy);
+    sel.onchange = () => { const y = Number(sel.value); dash.setParams(y === dy ? { tahun: null, bulan: null } : { tahun: y, bulan: null }); };
   });
 
   // Card status colors
