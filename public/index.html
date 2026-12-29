@@ -382,6 +382,19 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
 .pp-klegend div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--pp-muted); padding: 6px 10px; border-radius: 6px; background: var(--pp-panel2); }
 .pp-klegend b { color: var(--pp-fg); }
 .pp-klegend .up, .pp-klegend .down { color: var(--pp-muted); font-weight: 600; }
+.pp-rpu { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; margin-top: 6px; }
+@media (max-width: 860px) { .pp-rpu { grid-template-columns: 1fr; } }
+.pp-rpu-kpis { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.pp-rpu-k { background: var(--pp-panel2); border: 1px solid var(--pp-line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 3px; min-width: 0; }
+.pp-rpu-k b { font-size: 17px; font-weight: 800; white-space: nowrap; }
+.pp-rpu-k.main { grid-column: 1 / -1; border-left: 4px solid var(--pp-rev); }
+.pp-rpu-k.main b { font-size: clamp(22px, 2.2vw, 30px); font-weight: 900; color: var(--pp-rev); }
+.pp-rpu-sub { font-size: 12.5px; color: var(--pp-muted); }
+.pp-rpu-k .pp-rpu-sub b { font-size: 12.5px; font-weight: 800; }
+.pp-rpu-weeks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pp-rpu-w { font-size: 12.5px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--pp-line); background: var(--pp-panel2); color: var(--pp-muted); }
+.pp-rpu-w b { color: var(--pp-fg); }
+.pp-rpu-note { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--pp-fg); max-width: 100ch; }
 .pp-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--pp-line); padding-bottom: 10px; }
 .pp-tab { font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pp-muted); background: var(--pp-panel); border: 1px solid var(--pp-line); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
 .pp-tab:hover { color: var(--pp-fg); border-color: var(--pp-dim); }
@@ -562,6 +575,26 @@ html, body { margin: 0; background: #07090c; color: #eef2f6; font-family: var(--
           </div>
         </article>
 
+      </div>
+
+      <div class="pp-box" id="rev-per-cpus" style="margin-top:14px">
+        <h3>Revenue per unit CPUS</h3>
+        <p class="pp-note">Revenue total ÷ jumlah unit CPUS: rata-rata nilai tagihan per unit yang selesai dibayar. Target = target revenue ÷ target CPUS.</p>
+        <div class="pp-rpu">
+          <div class="pp-rpu-kpis">
+            <div class="pp-rpu-k main"><span class="pp-ylab">Bulan ini per unit</span><b data-draw="calc" data-fmt="rpc" data-source="rpu" data-field="rpu" data-where="period=MTD">—</b><span class="pp-rpu-sub" data-draw="rpustatus" data-source="rpu">—</span></div>
+            <div class="pp-rpu-k"><span class="pp-ylab">Target per unit</span><b data-draw="calc" data-fmt="rpc" data-source="rpu" data-field="rpu_target" data-where="period=MTD">—</b></div>
+            <div class="pp-rpu-k"><span class="pp-ylab">YTD per unit</span><b data-draw="calc" data-fmt="rpc" data-source="rpu" data-field="rpu_ytd" data-where="period=MTD">—</b><span class="pp-rpu-sub">target <span data-draw="calc" data-fmt="rpc" data-source="rpu" data-field="rpu_ytd_target" data-where="period=MTD">—</span></span></div>
+            <div class="pp-rpu-k"><span class="pp-ylab">Revenue total</span><b data-draw="calc" data-fmt="rpc" data-source="rpu" data-field="rev" data-where="period=MTD">—</b></div>
+            <div class="pp-rpu-k"><span class="pp-ylab">Unit CPUS</span><b data-draw="calc" data-fmt="int" data-source="rpu" data-field="cpus" data-where="period=MTD">—</b></div>
+          </div>
+          <div>
+            <div class="pp-chart" data-draw="rpuchart" data-source="rpu" style="min-height:240px"></div>
+            <div class="pp-legend"><span><i class="pp-sw" style="background:var(--pp-rev)"></i>Revenue per unit (bulan terpilih lebih terang)</span><span><i class="pp-sw" style="background:var(--pp-fg)"></i>Target per unit</span></div>
+          </div>
+        </div>
+        <div class="pp-rpu-weeks" data-draw="rpuweek" data-source="rpu"></div>
+        <p class="pp-rpu-note" data-draw="rpunote" data-source="rpu">—</p>
       </div>
 
       <div class="pp-box" id="analisa-bulan" style="margin-top:14px">
@@ -1144,6 +1177,34 @@ const ppPerYear = (fn) => (...ins) => {
   if (yrs.length <= 1) return fn(...ins).map((r) => (r.tahun == null && yrs.length ? { ...r, tahun: yrs[0] } : r));
   return yrs.flatMap((y) => fn(...ins.map((a) => (a || []).filter((r) => r.tahun === y))).map((r) => ({ ...r, tahun: y })));
 };
+dash.calc('rpu', {
+  title: 'Revenue per unit CPUS',
+  description: 'Per bulan dan minggu: Revenue total ÷ jumlah unit CPUS (aktual dan target), plus akumulasi Januari sampai bulan itu.',
+  inputs: ['ue_all'],
+  fn: ppPerYear((ue_all) => {
+    const out = [];
+    const ms = [...new Set(ue_all.map((r) => r.bulan_no))].sort((a, b) => a - b);
+    let cr = 0, cc = 0, tr = 0, tc = 0;
+    ms.forEach((b) => {
+      const g = (grp, key, period) => { const r = ue_all.find((x) => x.bulan_no === b && x.grp === grp && x.key === key && x.period === period); return r ? r.value : null; };
+      ['W1', 'W2', 'W3', 'W4', 'W5', 'MTD'].forEach((p) => {
+        const ra = g('rev', 'actual', p), ca = g('cpus', 'actual', p), rt = g('rev', 'target', p), ct = g('cpus', 'target', p);
+        if (ra == null && ca == null) return;
+        const act = ra != null && ca ? ra / ca : null, tgt = rt != null && ct ? rt / ct : null;
+        const row = { bulan_no: b, period: p, rev: ra, cpus: ca, rev_target: rt, cpus_target: ct, rpu: act, rpu_target: tgt, pct: act != null && tgt ? act / tgt : null };
+        if (p === 'MTD') {
+          if (ra != null && ca != null) { cr += ra; cc += ca; }
+          if (rt != null && ct != null) { tr += rt; tc += ct; }
+          row.rpu_ytd = cc ? cr / cc : null;
+          row.rpu_ytd_target = tc ? tr / tc : null;
+        }
+        out.push(row);
+      });
+    });
+    return out;
+  }),
+});
+
 dash.calc('kpi', {
   title: 'Laju harian & proyeksi',
   description: 'Per bulan dan KPI: rata-rata per hari kerja berjalan, target per hari kerja, dan proyeksi akhir bulan dari sheet Dashboard.',
@@ -2080,6 +2141,83 @@ dash.calc('analisa_bulan', {
     });
   });
 
+
+  // ---- Revenue per unit CPUS ----
+  const BLN_RPU = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const rpuPrev = (rows, b) => rows.filter((r) => r.period === 'MTD' && r.bulan_no < b && r.rpu != null).sort((x, y) => y.bulan_no - x.bulan_no)[0];
+  dash.draw('rpustatus', (el) => {
+    const all = K.rowsOf('rpu'), m = K.month();
+    const r = all && all.find((x) => x.bulan_no === m && x.period === 'MTD');
+    el.replaceChildren();
+    if (!r || r.rpu == null) { el.textContent = '—'; return; }
+    if (r.pct != null) { const s = document.createElement('b'); s.textContent = K.fmt.pct(r.pct) + ' dari target'; s.style.color = K.C[K.status(r.pct)]; el.appendChild(s); }
+    const pv = rpuPrev(all, m);
+    if (pv) { const ch = r.rpu / pv.rpu - 1; el.appendChild(document.createTextNode((r.pct != null ? ' · ' : '') + (ch >= 0 ? 'naik ' : 'turun ') + Math.abs(Math.round(ch * 100)) + '% dari ' + BLN_RPU[pv.bulan_no - 1].slice(0, 3))); }
+  });
+  dash.draw('rpuweek', (el) => {
+    const rows = K.mcalc('rpu');
+    el.replaceChildren();
+    if (!rows) return;
+    rows.filter((r) => r.period !== 'MTD' && r.rpu != null).forEach((r) => {
+      const c = document.createElement('span'); c.className = 'pp-rpu-w';
+      c.append(r.period + ' ');
+      const b = document.createElement('b'); b.textContent = K.rpc(r.rpu); c.append(b);
+      if (r.pct != null) { const s = document.createElement('span'); s.textContent = ' · ' + K.fmt.pct(r.pct); s.style.color = K.C[K.status(r.pct)]; c.append(s); }
+      c.title = r.period + ': ' + K.fmt.rp(r.rev || 0) + ' ÷ ' + K.idInt.format(r.cpus || 0) + ' unit';
+      el.appendChild(c);
+    });
+  });
+  dash.draw('rpunote', (el) => {
+    const all = K.rowsOf('rpu'), m = K.month();
+    const r = all && all.find((x) => x.bulan_no === m && x.period === 'MTD');
+    if (!r || r.rpu == null) { el.textContent = '—'; return; }
+    const nm = BLN_RPU[m - 1];
+    let t = nm + ': ' + K.rpc(r.rev) + ' ÷ ' + K.idInt.format(r.cpus) + ' unit CPUS = ' + K.rpc(r.rpu) + ' per unit';
+    if (r.rpu_target != null) t += ', ' + K.fmt.pct(r.pct) + ' dari target ' + K.rpc(r.rpu_target) + ' per unit.'; else t += '.';
+    const pc = r.cpus_target ? r.cpus / r.cpus_target : null, pr = r.rev_target ? r.rev / r.rev_target : null;
+    if (pc != null && pr != null) {
+      if (pc >= 1 && pr < 1) t += ' Jumlah unit CPUS sudah ' + K.fmt.pct(pc) + ' target, tapi revenue baru ' + K.fmt.pct(pr) + ': nilai per unit yang rendah menahan revenue. Cek porsi unit ringan dan peluang tambahan jasa/part per unit.';
+      else if (pc < 1 && pr >= 1) t += ' Revenue sudah ' + K.fmt.pct(pr) + ' target walau unit CPUS baru ' + K.fmt.pct(pc) + ': nilai per unit tinggi, tambah unit selesai untuk mengangkat CPUS.';
+      else if (pc < 1 && pr < 1) t += ' Unit CPUS (' + K.fmt.pct(pc) + ') dan revenue (' + K.fmt.pct(pr) + ') sama-sama di bawah target.';
+      else t += ' Unit CPUS (' + K.fmt.pct(pc) + ') dan revenue (' + K.fmt.pct(pr) + ') sama-sama di atas target' + (r.pct != null && r.pct < 1 ? ', tapi revenue tercapai karena jumlah unit; nilai per unit masih di bawah target.' : '.');
+    }
+    const pv = rpuPrev(all, m);
+    if (pv) t += ' Bulan lalu (' + BLN_RPU[pv.bulan_no - 1] + ') ' + K.rpc(pv.rpu) + ' per unit.';
+    if (r.rpu_ytd != null) t += ' Rata-rata YTD ' + K.rpc(r.rpu_ytd) + (r.rpu_ytd_target ? ' (target ' + K.rpc(r.rpu_ytd_target) + ').' : '.');
+    el.textContent = t;
+  });
+  dash.draw('rpuchart', (el) => {
+    const all = K.rowsOf('rpu'), m = K.month();
+    el.querySelectorAll('svg').forEach((s) => s.remove());
+    if (!all) return;
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const pts = all.filter((r) => r.period === 'MTD' && r.rpu != null).sort((a, b) => a.bulan_no - b.bulan_no);
+    if (!pts.length) return;
+    const W = Math.max(300, el.clientWidth || 560), H = 240, mt = 22, mb = 28;
+    const hi = d3.max(pts, (d) => Math.max(d.rpu, d.rpu_target || 0)) * 1.15;
+    const y = d3.scaleLinear([0, hi], [H - mb, mt]).nice();
+    const ticks = y.ticks(4);
+    const svg = d3.select(el).insert('svg', ':first-child').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('height', H);
+    const tmp = svg.append('text').attr('font-size', 11).text(K.axisC(ticks[ticks.length - 1]));
+    const ml = Math.ceil(tmp.node().getComputedTextLength()) + 10; tmp.remove();
+    const x = d3.scaleBand(pts.map((d) => MON[d.bulan_no - 1]), [ml, W - 6]).padding(0.3);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W - 6).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).attr('stroke', K.C.grid);
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', ml - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').attr('fill', K.C.muted).attr('font-size', 11).text((d) => K.axisC(d));
+    const bw = Math.min(38, x.bandwidth()), off = (x.bandwidth() - bw) / 2;
+    svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (d) => x(MON[d.bulan_no - 1]) + off).attr('width', bw).attr('y', (d) => y(d.rpu)).attr('height', (d) => y(0) - y(d.rpu)).attr('rx', 3)
+      .attr('fill', K.C.rev).attr('opacity', (d) => (d.bulan_no === m ? 1 : 0.45));
+    if (x.bandwidth() >= 30) svg.append('g').selectAll('text').data(pts).join('text').attr('x', (d) => x(MON[d.bulan_no - 1]) + x.bandwidth() / 2).attr('y', (d) => Math.max(12, y(Math.max(d.rpu, d.rpu_target || 0)) - 6)).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800)
+      .attr('fill', (d) => (d.pct != null ? K.C[K.status(d.pct)] : K.C.fg)).text((d) => idDecRpu(d.rpu));
+    const tp = pts.filter((d) => d.rpu_target != null);
+    svg.append('g').selectAll('line.t').data(tp).join('line').attr('class', 't').attr('x1', (d) => x(MON[d.bulan_no - 1]) + off - 4).attr('x2', (d) => x(MON[d.bulan_no - 1]) + off + bw + 4).attr('y1', (d) => y(d.rpu_target)).attr('y2', (d) => y(d.rpu_target)).attr('stroke', K.C.fg).attr('stroke-width', 2).attr('stroke-dasharray', '4 3');
+    svg.append('g').selectAll('text.m').data(pts).join('text').attr('class', 'm').attr('x', (d) => x(MON[d.bulan_no - 1]) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').attr('fill', (d) => (d.bulan_no === m ? K.C.fg : K.C.muted)).attr('font-size', 11).attr('font-weight', 700).text((d) => MON[d.bulan_no - 1]);
+    svg.append('line').attr('x1', ml).attr('x2', W - 6).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#3a4350');
+    const tip = K.tipFor(el);
+    svg.append('g').selectAll('rect.h').data(pts).join('rect').attr('class', 'h').attr('x', (d) => x(MON[d.bulan_no - 1]) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', mt).attr('height', H - mt - mb).attr('fill', 'transparent')
+      .on('mousemove', (ev, d) => tip.show(ev, BLN_RPU[d.bulan_no - 1], [{ color: K.C.rev, text: 'Per unit ' + K.rpc(d.rpu) }, { color: K.C.fg, text: 'Target ' + (d.rpu_target != null ? K.rpc(d.rpu_target) : '—') }, { text: K.rpc(d.rev) + ' ÷ ' + K.idInt.format(d.cpus) + ' unit' }]))
+      .on('mouseleave', () => tip.hide());
+  });
+  const idDecRpu = (v) => { const a = Math.abs(v); return a >= 1e6 ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(v / 1e6) + ' jt' : K.idInt.format(v); };
 
   // Tampilkan / sembunyikan YTD
   document.querySelectorAll('.pp-ytoggle:not(.pp-btoggle):not(.pp-otoggle)').forEach((btn) => btn.addEventListener('click', () => {
